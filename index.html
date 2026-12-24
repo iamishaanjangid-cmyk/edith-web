@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#38bdf8" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>E.D.I.T.H. — School AI Project</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --border: #1f2937;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.15);
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --user-bg: #1e3a5f;
+      --ai-bg: #111827;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top, #13203b 0%, var(--bg) 55%);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: rgba(17, 24, 39, 0.88);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .brand h1 { font-size: 1.15rem; letter-spacing: 0.18em; color: var(--accent); }
+    .brand span { font-size: 0.78rem; color: var(--muted); }
+
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    select, input[type="text"] {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    select:focus, input:focus { border-color: var(--accent); }
+
+    button {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) { background: var(--accent); color: #0b0f19; font-weight: 600; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      border: 1px solid var(--border);
+    }
+
+    .msg.user { align-self: flex-end; background: var(--user-bg); border-bottom-right-radius: 4px; }
+    .msg.ai { align-self: flex-start; background: var(--ai-bg); border-bottom-left-radius: 4px; }
+
+    .msg-label { font-size: 0.72rem; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 4px; font-weight: 600; }
+    .msg.user .msg-label { color: #93c5fd; }
+
+    footer { border-top: 1px solid var(--border); background: rgba(17, 24, 39, 0.92); padding: 12px 20px; }
+
+    .attachment-bar {
+      max-width: 920px;
+      margin: 0 auto 8px auto;
+      font-size: 0.8rem;
+      color: var(--accent);
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .attachment-bar.show { display: flex; }
+    .attachment-bar button { padding: 2px 8px; font-size: 0.75rem; }
+
+    .input-row { max-width: 920px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
+    #prompt { flex: 1; font-size: 0.95rem; padding: 12px 14px; }
+    .icon-btn { padding: 10px 12px; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="pulse"></div>
+      <div>
+        <h1>E.D.I.T.H.</h1>
+        <span>School Project AI Assistant</span>
+      </div>
+    </div>
+    <div class="controls">
+      <select id="langSelect" title="Select Language">
+        <option value="Auto-detect">Auto-detect</option>
+        <option value="English">English</option>
+        <option value="Hindi">हिन्दी (Hindi)</option>
+        <option value="Spanish">Español (Spanish)</option>
+        <option value="French">Français (French)</option>
+        <option value="German">Deutsch (German)</option>
+      </select>
+      <select id="modelSelect">
+        <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+      </select>
+      <button id="clearBtn" type="button">Reset Memory</button>
+    </div>
+  </header>
+
+  <main id="chat">
+    <div class="msg ai">
+      <div class="msg-label">E.D.I.T.H.</div>
+      <div id="welcomeText">Ready for your school project. Type a message, attach a file, or try dictation.</div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="attachment-bar" id="attachmentBar">
+      <span id="attachmentPreview"></span>
+      <button type="button" id="removeAttachmentBtn">Remove</button>
+    </div>
+    <form class="input-row" id="chatForm">
+      <input type="file" id="fileInput" accept="image/*,application/pdf,.txt,.csv,.js,.html,.css,.json" hidden />
+      <button type="button" id="attachBtn" class="icon-btn" title="Attach file">📎</button>
+      <button type="button" id="micBtn" class="icon-btn" title="Voice input">🎤</button>
+      <input type="text" id="prompt" placeholder="Ask E.D.I.T.H. anything..." autocomplete="off" />
+      <button type="submit" id="sendBtn">Send</button>
+    </form>
+  </footer>
+
+  <script>
+    const UI_TEXT = {
+      'Auto-detect': { thinking: 'Thinking...', cleared: 'Memory cleared.', speechLang: 'en-IN' },
+      English: { thinking: 'Thinking...', cleared: 'Memory cleared.', speechLang: 'en-IN' },
+      Hindi: { thinking: 'सोच रहा हूँ...', cleared: 'मेमोरी साफ़ हो गई।', speechLang: 'hi-IN' },
+      Spanish: { thinking: 'Pensando...', cleared: 'Memoria borrada.', speechLang: 'es-ES' },
+      French: { thinking: 'Réflexion...', cleared: 'Mémoire effacée.', speechLang: 'fr-FR' },
+      German: { thinking: 'Ich denke nach...', cleared: 'Speicher geleert.', speechLang: 'de-DE' }
+    };
+
+    const chatEl = document.getElementById('chat');
+    const formEl = document.getElementById('chatForm');
+    const promptEl = document.getElementById('prompt');
+    const sendBtn = document.getElementById('sendBtn');
+    const modelEl = document.getElementById('modelSelect');
+    const langEl = document.getElementById('langSelect');
+    const clearBtn = document.getElementById('clearBtn');
+
+    const fileInput = document.getElementById('fileInput');
+    const attachBtn = document.getElementById('attachBtn');
+    const attachmentBar = document.getElementById('attachmentBar');
+    const attachmentPreview = document.getElementById('attachmentPreview');
+    const removeAttachmentBtn = document.getElementById('removeAttachmentBtn');
+    const micBtn = document.getElementById('micBtn');
+
+    let history = [];
+    let pendingAttachment = null;
+    let pendingFileName = '';
+    let isSubmitting = false;
+
+    function appendMessage(role, text) {
+      const div = document.createElement('div');
+      div.className = `msg ${role === 'user' ? 'user' : 'ai'}`;
+
+      const label = document.createElement('div');
+      label.className = 'msg-label';
+      label.textContent = role === 'user' ? 'YOU' : 'E.D.I.T.H.';
+
+      const body = document.createElement('div');
+      body.textContent = text;
+
+      div.appendChild(label);
+      div.appendChild(body);
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return body;
+    }
+
+    function clearAttachment() {
+      pendingAttachment = null;
+      pendingFileName = '';
+      fileInput.value = '';
+      attachmentPreview.textContent = '';
+      attachmentBar.classList.remove('show');
+    }
+
+    attachBtn.addEventListener('click', () => fileInput.click());
+    removeAttachmentBtn.addEventListener('click', clearAttachment);
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      if (file.size > 4 * 1024 * 1024) {
+        appendMessage('ai', 'File limit is 4 MB. Please pick a smaller file.');
+        fileInput.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingAttachment = {
+          inlineData: {
+            mimeType: file.type || 'text/plain',
+            data: String(reader.result || '').split(',')[1] || ''
+          }
+        };
+        pendingFileName = file.name;
+        attachmentPreview.textContent = `📎 ${file.name}`;
+        attachmentBar.classList.add('show');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      const t = UI_TEXT[langEl.value] || UI_TEXT['Auto-detect'];
+      history = [];
+      clearAttachment();
+      chatEl.innerHTML = '';
+      appendMessage('ai', t.cleared);
+    });
+
+    // --- Dictation (Fresh Instance + Deduplicated) ---
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let activeRec = null;
+    let isRecording = false;
+
+    if (SpeechRecognition) {
+      micBtn.addEventListener('click', () => {
+        if (isRecording && activeRec) {
+          try { activeRec.stop(); } catch {}
+          return;
+        }
+
+        const t = UI_TEXT[langEl.value] || UI_TEXT['Auto-detect'];
+        const rec = new SpeechRecognition();
+        activeRec = rec;
+        rec.lang = t.speechLang || 'en-IN';
+        rec.continuous = false;
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+
+        let done = false;
+
+        rec.onstart = () => {
+          isRecording = true;
+          micBtn.textContent = '⏹️';
+        };
+
+        rec.onresult = (event) => {
+          if (done) return;
+          const idx = typeof event.resultIndex === 'number' ? event.resultIndex : event.results.length - 1;
+          const item = event.results[idx];
+          if (!item || !item.isFinal) return;
+
+          const spoken = (item[0]?.transcript || '').trim();
+          if (!spoken) return;
+
+          done = true;
+          promptEl.value = (promptEl.value ? promptEl.value.trim() + ' ' : '') + spoken;
+          promptEl.focus();
+          try { rec.stop(); } catch {}
+        };
+
+        rec.onerror = (event) => {
+          isRecording = false;
+          activeRec = null;
+          micBtn.textContent = '🎤';
+          if (event.error !== 'aborted' && event.error !== 'no-speech') {
+            appendMessage('ai', `Dictation error: ${event.error}`);
+          }
+        };
+
+        rec.onend = () => {
+          isRecording = false;
+          activeRec = null;
+          micBtn.textContent = '🎤';
+        };
+
+        try {
+          rec.start();
+        } catch (err) {
+          isRecording = false;
+          activeRec = null;
+          micBtn.textContent = '🎤';
+          appendMessage('ai', `Could not start dictation: ${err.message}`);
+        }
+      });
+    } else {
+      micBtn.disabled = true;
+      micBtn.title = 'Dictation not supported in this browser';
+    }
+
+    // --- Send Message (Safe JSON Parsing + Timeout) ---
+    async function handleSend(e) {
+      e.preventDefault();
+      if (isSubmitting) return;
+
+      const text = promptEl.value.trim();
+      if (!text && !pendingAttachment) return;
+
+      const t = UI_TEXT[langEl.value] || UI_TEXT['Auto-detect'];
+      const parts = [];
+      let displayText = text;
+
+      if (pendingAttachment) {
+        parts.push(pendingAttachment);
+        displayText = text ? `[📎 ${pendingFileName}]\n${text}` : `[📎 ${pendingFileName}]`;
+        clearAttachment();
+      }
+      if (text) parts.push({ text });
+
+      promptEl.value = '';
+      isSubmitting = true;
+      sendBtn.disabled = true;
+
+      appendMessage('user', displayText);
+      history.push({ role: 'user', parts });
+      const aiBody = appendMessage('ai', t.thinking);
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 50000);
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            model: modelEl.value,
+            language: langEl.value,
+            contents: history.slice(-6)
+          })
+        });
+
+        const raw = await res.text();
+        let data = {};
+        try {
+          data = raw ? JSON.parse(raw) : {};
+        } catch {
+          throw new Error(raw.slice(0, 140) || `HTTP ${res.status}`);
+        }
+
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        aiBody.textContent = data.reply || 'Empty response.';
+        history.push({ role: 'model', parts: [{ text: data.reply || '' }] });
+      } catch (err) {
+        aiBody.textContent = err.name === 'AbortError'
+          ? 'Error: Request timed out. Please try again.'
+          : `Error: ${err.message}`;
+        history.pop();
+      } finally {
+        clearTimeout(timer);
+        isSubmitting = false;
+        sendBtn.disabled = false;
+        promptEl.focus();
+      }
+    }
+
+    formEl.addEventListener('submit', handleSend);
+    sendBtn.addEventListener('click', (e) => {
+      if (formEl.tagName !== 'FORM') handleSend(e);
+    });
+  </script>
+</body>
+</html>
