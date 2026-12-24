@@ -34,7 +34,7 @@ export default async function handler(req, res) {
         : `Always reply in ${selectedLanguage}, unless the user explicitly asks you to translate something into another language.`;
 
     const SYSTEM_INSTRUCTION = [
-      'You are E.D.I.T.H., an intelligent, grounded, adaptive AI assistant for a school project.',
+      'You are E.D.I.T.H., an intelligent, grounded, adaptive AI assistant.',
       'Be clear, direct, and helpful.',
       'When files or images are attached, inspect them directly and answer concisely.',
       languageRule
